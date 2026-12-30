@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://jmrashed.github.io/air-music/"><img alt="live app" src="https://img.shields.io/website?url=https%3A%2F%2Fjmrashed.github.io%2Fair-music%2F&label=live%20app&up_message=online&down_message=offline"></a>
   <a href="https://github.com/jmrashed/air-music/actions/workflows/pages.yml"><img alt="deploy" src="https://img.shields.io/github/actions/workflow/status/jmrashed/air-music/pages.yml?branch=main&label=deploy&logo=github"></a>
+  <a href="https://github.com/jmrashed/air-music/releases/latest"><img alt="version" src="https://img.shields.io/github/v/release/jmrashed/air-music?label=version"></a>
   <a href="https://github.com/jmrashed/air-music/commits/main"><img alt="commit activity" src="https://img.shields.io/github/commit-activity/m/jmrashed/air-music?label=commits"></a>
   <a href="https://github.com/jmrashed/air-music/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/jmrashed/air-music?label=last%20commit"></a>
   <img alt="dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen">
