@@ -31,7 +31,7 @@ Guitar chords are chosen by how many fingers the chord hand holds up:
 
 ## Getting started
 
-The app is a single `index.html` file. Browsers only grant camera access on `https://` or `localhost`, so serve it locally instead of opening the file directly:
+The app is plain HTML, CSS and JavaScript modules with no build step. Browsers only grant camera access on `https://` or `localhost`, and load modules only over HTTP, so serve it locally instead of opening the file directly:
 
 ```sh
 git clone https://github.com/jmrashed/air-music.git
@@ -55,7 +55,26 @@ Open http://localhost:8000, click **Start camera** and allow camera access.
 3. Notes are synthesized with the Web Audio API: Karplus-Strong plucked strings for guitar and harp, oscillators and filtered noise for drums.
 4. The video, overlays and audio are drawn to one canvas and recorded with `MediaRecorder`.
 
-Tuning constants such as `MIN_SPEED`, `COOLDOWN_MS` and `CHORD_ZONE` are at the top of the script in `index.html`.
+## Project structure
+
+```
+index.html              page markup
+assets/
+  css/main.css          styles
+  js/main.js            entry point: start-up, mode switching, main loop
+  js/config.js          tunings, chords, pads and tuning constants
+  js/audio.js           Web Audio synthesis (strings and drums)
+  js/tracking.js        camera and MediaPipe hand tracking
+  js/instruments.js     string and pad hit detection
+  js/render.js          canvas drawing
+  js/recorder.js        video recording
+  js/layout.js          screen sizing and string/pad positions
+  js/state.js           shared state
+  js/dom.js             element references and the on-screen log
+  img/                  favicon and social preview image
+```
+
+Tuning constants such as `MIN_SPEED`, `COOLDOWN_MS` and `CHORD_ZONE` live in `assets/js/config.js`.
 
 ## Privacy
 

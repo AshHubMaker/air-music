@@ -1,0 +1,19 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #07080b; color: #d8dee9; font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; }
+/* The video is drawn into the canvas so recordings include it; the element itself stays invisible. */
+video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #07080b; z-index: 10; text-align: center; padding: 24px; }
+#start h1 { font-size: 34px; letter-spacing: 0.08em; color: #fff; }
+#start p { max-width: 560px; line-height: 1.6; color: #9aa4b2; font-size: 14px; }
+#start button { font: inherit; font-size: 16px; padding: 12px 28px; border-radius: 8px; border: 1px solid #f5c84c; background: transparent; color: #f5c84c; cursor: pointer; }
+#start button:disabled { opacity: 0.5; cursor: wait; }
+#status { color: #f5c84c; font-size: 13px; min-height: 1em; }
+#bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+#bar button { font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #2a3140; background: rgba(5, 6, 9, 0.8); color: #9aa4b2; cursor: pointer; }
+#bar button.active { border-color: #f5c84c; color: #f5c84c; }
+#bar #recBtn.recording { border-color: #ff4d4d; color: #fff; background: #b91c1c; }
+#hud { position: fixed; right: 12px; bottom: 12px; width: 300px; background: rgba(5, 6, 9, 0.82); border: 1px solid #222833; border-radius: 6px; font-size: 11px; padding: 8px 10px; pointer-events: none; }
+#hud .row { display: flex; justify-content: space-between; color: #8fa1b3; margin-bottom: 6px; }
+#log div { white-space: pre; line-height: 1.45; }
+#log .play { color: #a3e635; }

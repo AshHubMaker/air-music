@@ -6,7 +6,7 @@ Thanks for taking the time to contribute. This guide covers how to report proble
 
 - Be respectful. This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security issues privately, as described in [SECURITY.md](SECURITY.md), not in public issues.
-- Keep the project dependency-free and build-free: one static `index.html` that runs from any static host.
+- Keep the project dependency-free and build-free: static HTML, CSS and native JavaScript modules that run from any static host.
 
 ## Reporting bugs
 
@@ -31,7 +31,7 @@ python3 -m http.server 8000
 
 Open http://localhost:8000. Camera access requires `localhost` or `https://`.
 
-There is no build step. Edit `index.html` and reload.
+There is no build step. Edit the files and reload. Code lives in `assets/js/`, one module per concern; see **Project structure** in the [README](README.md) for which file does what. Most tuning happens in `assets/js/config.js`.
 
 ## Pull requests
 

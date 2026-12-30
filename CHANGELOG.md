@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Favicon, social preview image and meta tags for link sharing.
 
+### Changed
+
+- Split the single-page script into `assets/css` and per-concern JavaScript modules under `assets/js`, with images in `assets/img`.
+- Camera setup falls back to any resolution and shows clear messages for common camera errors.
+
 ## [1.0.0] - 2026-12-30
 
 ### Added
