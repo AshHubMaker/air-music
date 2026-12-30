@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Air Strings</title>
 <meta name="description" content="Play guitar, harp and drums in the air with your webcam. Hand tracking runs in your browser.">
+<meta name="author" content="jmrashed">
 <meta name="theme-color" content="#07080b">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://jmrashed.github.io/air-music/">
@@ -20,28 +21,100 @@
 </head>
 <body>
 <video id="video" playsinline muted></video>
-<canvas id="canvas"></canvas>
-<div id="bar">
-  <button data-mode="guitar">1 Guitar</button>
-  <button data-mode="harp">2 Harp</button>
-  <button data-mode="drums">3 Drums</button>
-  <button id="recBtn">R Record</button>
+<canvas id="canvas" aria-hidden="true"></canvas>
+
+<header id="bar" hidden>
+  <div class="seg" role="tablist" aria-label="Instrument">
+    <button role="tab" data-mode="guitar" aria-selected="false"><kbd>1</kbd>Guitar</button>
+    <button role="tab" data-mode="harp" aria-selected="false"><kbd>2</kbd>Harp</button>
+    <button role="tab" data-mode="drums" aria-selected="false"><kbd>3</kbd>Drums</button>
+  </div>
+  <button id="recBtn" class="pill rec" aria-pressed="false" title="Record a video (R)">
+    <span class="dot" aria-hidden="true"></span><span id="recLabel">Record</span>
+  </button>
+  <button id="settingsBtn" class="pill icon" aria-label="Settings" aria-expanded="false" aria-controls="settings" title="Settings (S)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+  </button>
+  <button id="helpBtn" class="pill icon" aria-label="How to play" title="How to play (H)">?</button>
+  <button id="fsBtn" class="pill icon" aria-label="Fullscreen" title="Fullscreen (F)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+</header>
+
+<section id="settings" class="panel" hidden aria-label="Settings">
+  <label>Volume
+    <input id="volume" type="range" min="0" max="1" step="0.05">
+  </label>
+  <label>Sensitivity
+    <input id="sensitivity" type="range" min="0" max="1" step="0.05">
+    <small>Higher means softer swipes play a note.</small>
+  </label>
+  <label class="check"><input id="stats" type="checkbox"> Show tracking stats</label>
+</section>
+
+<div id="coach" hidden role="status">
+  <b>Show your hand to the camera</b>
+  <span>Sit about an arm's length away, in good light.</span>
 </div>
-<div id="hud">
+<div id="countdown" hidden aria-live="assertive"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="hud" hidden>
   <div class="row"><span>live tracking</span><span id="fps">0 fps</span></div>
   <div class="row"><span id="hands">hands 0</span><span id="audioState">audio -</span></div>
   <div id="log"></div>
 </div>
-<div id="start">
-  <h1>AIR STRINGS</h1>
-  <p><b>Guitar</b>: strum the strings with one hand. Hold your other hand in the left zone to pick a chord:
-     fist = Em, 1 finger = C, 2 = G, 3 = Am, 4 = F, 5 = D.<br>
-     <b>Harp</b>: 10 strings, every note fits, use both hands.<br>
-     <b>Drums</b>: tap the pads with your fingertips.<br>
-     Keys: 1 / 2 / 3 switch instrument, R starts and stops recording a video.</p>
-  <button id="startBtn">Start camera</button>
-  <div id="status"></div>
-</div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="help-body">
+  <form method="dialog" class="help-head">
+    <h2 id="helpTitle">How to play</h2>
+    <button class="pill icon" aria-label="Close">&times;</button>
+  </form>
+  <h3>Guitar</h3>
+  <p>Swipe your index or middle finger up or down through the strings. Hold your other hand in the blue zone on the left and raise fingers to change chord:</p>
+  <table class="chords">
+    <tr><th>Fingers</th><td>Fist</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+    <tr><th>Chord</th><td>Em</td><td>C</td><td>G</td><td>Am</td><td>F</td><td>D</td></tr>
+  </table>
+  <h3>Harp</h3>
+  <p>Ten strings across the whole screen. Every note is in key, so use both hands and play freely.</p>
+  <h3>Drums</h3>
+  <p>Flick a fingertip into a pad to hit it. Faster flicks play louder.</p>
+  <h3>Keys</h3>
+  <dl class="keys">
+    <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Guitar, harp, drums</dd>
+    <dt><kbd>R</kbd></dt><dd>Record a video (3 second countdown), press again to stop</dd>
+    <dt><kbd>S</kbd></dt><dd>Settings: volume and sensitivity</dd>
+    <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
+    <dt><kbd>D</kbd></dt><dd>Tracking stats</dd>
+    <dt><kbd>H</kbd></dt><dd>This help</dd>
+  </dl>
+  <p class="muted">Tip: if notes do not trigger, raise the sensitivity. If they trigger by accident, lower it.</p>
+  </div>
+</dialog>
+
+<main id="start">
+  <div class="card">
+    <img class="logo" src="assets/img/favicon.svg" alt="" width="64" height="64">
+    <h1>Air Strings</h1>
+    <p class="tagline">Play guitar, harp and drums in the air. All you need is a webcam and your hands.</p>
+    <ul class="modes">
+      <li style="--c: #f5c84c"><b>Guitar</b><span>Strum with one hand, pick chords with the other.</span></li>
+      <li style="--c: #4dabf7"><b>Harp</b><span>Ten strings, every note in key. Use both hands.</span></li>
+      <li style="--c: #ff6b6b"><b>Drums</b><span>Flick your fingertips into the pads.</span></li>
+    </ul>
+    <button id="startBtn" class="primary">Start playing</button>
+    <ol id="steps" hidden aria-label="Loading">
+      <li data-step="camera">Camera</li>
+      <li data-step="model">Hand tracking</li>
+      <li data-step="sound">Sound</li>
+    </ol>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p class="privacy">Your video never leaves this device. Works best in Chrome or Edge, in a well-lit room.</p>
+    <p class="credit">© 2026 <a href="https://github.com/jmrashed" target="_blank" rel="noopener">jmrashed</a> · <a href="https://github.com/jmrashed/air-music" target="_blank" rel="noopener">Source on GitHub</a> · MIT License</p>
+  </div>
+</main>
 
 <script type="module" src="assets/js/main.js"></script>
 </body>

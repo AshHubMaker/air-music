@@ -1,9 +1,15 @@
-let audio, bus, recordDest, noiseBuffer;
+import { settings } from "./settings.js";
+
+let audio, bus, master, recordDest, noiseBuffer;
 const buffers = new Map();
 
 export const isAudioReady = () => Boolean(audio);
 export const audioState = () => (audio ? audio.state : "-");
 export const recordingAudioTracks = () => recordDest.stream.getAudioTracks();
+
+export function setVolume(value) {
+  if (master) master.gain.value = value;
+}
 
 export async function startAudio() {
   if (!audio) setupAudio();
@@ -22,9 +28,12 @@ function setupAudio() {
   wet.gain.value = 0.22;
   bus.connect(comp);
   bus.connect(reverb).connect(wet).connect(comp);
-  comp.connect(audio.destination);
+  master = audio.createGain();
+  master.gain.value = settings.volume;
+  comp.connect(master);
+  master.connect(audio.destination);
   recordDest = audio.createMediaStreamDestination();
-  comp.connect(recordDest);
+  master.connect(recordDest);
 
   noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
   const nd = noiseBuffer.getChannelData(0);

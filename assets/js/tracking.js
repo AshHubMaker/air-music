@@ -23,6 +23,7 @@ async function openCamera() {
 }
 
 export async function startCamera() {
+  video.srcObject?.getTracks().forEach(t => t.stop());   // a retry must release the previous stream
   video.srcObject = await openCamera();
   await video.play();
 }

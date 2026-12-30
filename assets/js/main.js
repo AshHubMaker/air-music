@@ -1,19 +1,24 @@
-import { CHORDS, CHORD_BY_FINGERS, HARP, OPEN } from "./config.js";
+import { CHORDS, CHORD_BY_FINGERS, HARP, MODE_HINTS, OPEN } from "./config.js";
 import { audioState, isAudioReady, playNote, pluckBuffer, startAudio } from "./audio.js";
-import { audioStateEl, fpsEl, handsEl, log, modeButtons, recBtn, startBtn, startScreen, statusEl } from "./dom.js";
+import { audioStateEl, bar, fpsEl, handsEl, log, modeButtons, recBtn, startBtn, startScreen } from "./dom.js";
 import { checkPads, checkStrings, isChordHand, resetMotion } from "./instruments.js";
 import { layout, resize } from "./layout.js";
-import { toggleRecord } from "./recorder.js";
+import { toggleRecord, updateRecButton } from "./recorder.js";
 import { drawChordZone, drawHand, drawPads, drawSparks, drawStrings, drawVideo, drawWatermark } from "./render.js";
+import { saveSettings, settings } from "./settings.js";
 import { state } from "./state.js";
 import { CAMERA_ERRORS, countExtendedFingers, detectHands, isTracking, loadHandModel, startCamera } from "./tracking.js";
+import { initControls, showStartError, showStep, toast, toggleFullscreen, toggleHelp, toggleSettings, toggleStats, updateCoach } from "./ui.js";
 
 function setMode(next) {
   state.mode = next;
   state.currentChord = null;
   resetMotion();
   layout();
-  modeButtons.forEach(b => b.classList.toggle("active", b.dataset.mode === next));
+  modeButtons.forEach(b => b.setAttribute("aria-selected", String(b.dataset.mode === next)));
+  settings.mode = next;
+  saveSettings();
+  toast(MODE_HINTS[next]);
   log(`> mode ${next}`);
 }
 
@@ -49,7 +54,10 @@ function loop() {
   drawPads();
   drawSparks();
   for (const lms of hands) drawHand(lms, isChordHand(lms));
-  drawWatermark(now);
+  drawWatermark();
+
+  updateCoach(hands.length, now);
+  updateRecButton(now);
 
   if (now - fpsT > 1000) {
     fpsEl.textContent = `${frames} fps`;
@@ -59,39 +67,60 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+const nextFrame = () => new Promise(requestAnimationFrame);
+
 async function start() {
   startBtn.disabled = true;
   try {
     await startAudio();
 
-    statusEl.textContent = "Requesting camera...";
+    showStep("camera");
     await startCamera();
     resize();
 
-    statusEl.textContent = "Loading hand tracking model...";
+    showStep("model");
     await loadHandModel();
 
+    showStep("sound");
+    await nextFrame();                    // let the step render before the synchronous synthesis below
     for (const m of new Set([...OPEN, ...Object.values(CHORDS).flat(), ...HARP])) if (m != null) pluckBuffer(m);
+
     startScreen.remove();
-    setMode("guitar");
+    bar.hidden = false;
+    setMode(settings.mode);
     playNote(52, 0.6);
     requestAnimationFrame(loop);
   } catch (err) {
-    statusEl.textContent = CAMERA_ERRORS[err.name] || "Error: " + err.message;
-    startBtn.disabled = false;
+    showStartError(CAMERA_ERRORS[err.name] || "Something went wrong: " + err.message);
     console.error(err);
   }
 }
+
+const SHORTCUTS = {
+  "1": () => setMode("guitar"),
+  "2": () => setMode("harp"),
+  "3": () => setMode("drums"),
+  r: toggleRecord,
+  s: () => toggleSettings(),
+  h: toggleHelp,
+  "?": toggleHelp,
+  f: toggleFullscreen,
+  d: toggleStats,
+};
+
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape") return toggleSettings(false);
+  if (!isTracking() || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.target instanceof HTMLInputElement && e.target.type !== "checkbox") return;
+  const action = SHORTCUTS[e.key.toLowerCase()];
+  if (!action) return;
+  e.preventDefault();
+  action();
+});
 
 window.addEventListener("resize", resize);
 startBtn.addEventListener("click", start);
 recBtn.addEventListener("click", () => isAudioReady() && toggleRecord());
 modeButtons.forEach(b => b.addEventListener("click", () => isAudioReady() && setMode(b.dataset.mode)));
-window.addEventListener("keydown", e => {
-  if (!isTracking()) return;
-  if (e.key === "1") setMode("guitar");
-  else if (e.key === "2") setMode("harp");
-  else if (e.key === "3") setMode("drums");
-  else if (e.key.toLowerCase() === "r") toggleRecord();
-});
+initControls();
 resize();

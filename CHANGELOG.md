@@ -9,9 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Favicon, social preview image and meta tags for link sharing.
+- Redesigned start screen with instrument cards, a privacy note and step-by-step loading progress.
+- Prompt to show a hand when none is visible, and a playing tip when switching instruments.
+- Chord chart in the guitar chord zone, highlighting the current chord.
+- Glow on the fingertips that play notes.
+- Settings panel with volume, sensitivity and tracking stats, saved between visits along with the last instrument.
+- How-to-play dialog (`H`), fullscreen (`F`) and settings (`S`) shortcuts, each with a top-bar button.
+- 3 second countdown before recording, with a confirmation when the video is saved.
 
 ### Changed
 
+- Tracking stats and the event log are hidden by default (`D` to show).
+- Interface uses the system font, larger touch targets and visible keyboard focus; animations respect reduced-motion settings.
+- The fixed minimum swipe speed is replaced by the sensitivity setting.
 - Split the single-page script into `assets/css` and per-concern JavaScript modules under `assets/js`, with images in `assets/img`.
 - Camera setup falls back to any resolution and shows clear messages for common camera errors.
 

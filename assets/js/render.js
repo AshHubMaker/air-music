@@ -1,9 +1,10 @@
-import { CHORD_ZONE, HAND_CONNECTIONS } from "./config.js";
-import { ctx, recBtn, video } from "./dom.js";
+import { COPYRIGHT, CHORD_BY_FINGERS, CHORD_ZONE, HAND_CONNECTIONS, SITE_URL, STRUM_TIPS } from "./config.js";
+import { ctx, video } from "./dom.js";
 import { noteFor, noteName } from "./instruments.js";
 import { toScreen } from "./layout.js";
-import { recordingElapsed } from "./recorder.js";
 import { state, view } from "./state.js";
+
+const UI_FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 export function drawVideo() {
   const { W, H } = state;
@@ -28,11 +29,33 @@ export function drawChordZone() {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = "#9aa4b2";
-  ctx.font = "13px ui-monospace, monospace";
-  ctx.fillText("chord", 16, 70);
+  ctx.font = `600 11px ${UI_FONT}`;
+  ctx.fillText("CHORD HAND", 18, 88);
   ctx.fillStyle = "#fff";
-  ctx.font = "bold 44px ui-monospace, monospace";
-  ctx.fillText(state.currentChord || "open", 16, 114);
+  ctx.font = `800 44px ${UI_FONT}`;
+  ctx.fillText(state.currentChord || "open", 16, 134);
+  drawChordLegend();
+}
+
+// Finger count -> chord, with the current chord highlighted, so nobody has to memorise it.
+function drawChordLegend() {
+  const rowH = 26, top = 166;
+  CHORD_BY_FINGERS.forEach((chord, fingers) => {
+    const y = top + fingers * rowH;
+    const active = chord === state.currentChord;
+    if (active) {
+      ctx.fillStyle = "rgba(245,200,76,0.16)";
+      ctx.beginPath();
+      ctx.roundRect(10, y - 17, 96, 24, 6);
+      ctx.fill();
+    }
+    ctx.font = `500 13px ${UI_FONT}`;
+    ctx.fillStyle = active ? "#f5c84c" : "#7d8898";
+    ctx.fillText(fingers === 0 ? "fist" : String(fingers), 18, y);
+    ctx.font = `700 14px ${UI_FONT}`;
+    ctx.fillStyle = active ? "#f5c84c" : "#c7ced9";
+    ctx.fillText(chord, 62, y);
+  });
 }
 
 export function drawStrings() {
@@ -56,7 +79,7 @@ export function drawStrings() {
     ctx.stroke();
     ctx.restore();
     ctx.fillStyle = muted ? "rgba(140,140,150,0.6)" : "#e6e9ef";
-    ctx.font = "12px ui-monospace, monospace";
+    ctx.font = `600 12px ${UI_FONT}`;
     ctx.fillText(muted ? "x" : noteName(midi), s.x1 - 34, s.y - 8);
   }
 }
@@ -76,7 +99,7 @@ export function drawPads() {
     ctx.stroke();
     ctx.restore();
     ctx.fillStyle = "#e6e9ef";
-    ctx.font = "bold 14px ui-monospace, monospace";
+    ctx.font = `700 14px ${UI_FONT}`;
     ctx.textAlign = "center";
     ctx.fillText(pad.kind.toUpperCase(), pad.x, pad.y + 5);
     ctx.textAlign = "left";
@@ -112,22 +135,34 @@ export function drawHand(lms, isChordHand) {
     ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (isChordHand) return;
+  // Glow on the fingertips that actually play, so it is clear which fingers count.
+  ctx.save();
+  ctx.fillStyle = "#fff";
+  ctx.shadowColor = "#fff";
+  ctx.shadowBlur = 18;
+  for (const tip of STRUM_TIPS) {
+    ctx.beginPath();
+    ctx.arc(pts[tip].x, pts[tip].y, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
-export function drawWatermark(now) {
+// Drawn into the canvas, so it is burned into every recorded video.
+export function drawWatermark() {
   const { W, H } = state;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.6)";
+  ctx.shadowBlur = 4;
   ctx.fillStyle = "rgba(255,255,255,0.55)";
-  ctx.font = "bold 14px ui-monospace, monospace";
+  ctx.font = `700 14px ${UI_FONT}`;
   ctx.fillText("AIR STRINGS · " + state.mode.toUpperCase(), 16, H - 18);
-  const elapsed = recordingElapsed(now);
-  if (elapsed !== null) {
-    const secs = Math.floor(elapsed / 1000);
-    recBtn.textContent = `R Stop ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
-    if (Math.floor(now / 500) % 2) {
-      ctx.fillStyle = "#ff3b3b";
-      ctx.beginPath();
-      ctx.arc(W - 120, 76, 7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.fillText(COPYRIGHT, W - 16, H - 36);
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  ctx.font = `12px ${UI_FONT}`;
+  ctx.fillText(SITE_URL, W - 16, H - 18);
+  ctx.restore();
 }

@@ -1,39 +1,95 @@
-import { canvas, log, recBtn } from "./dom.js";
+import { COUNTDOWN_SECONDS } from "./config.js";
+import { canvas, countdownEl, log, recBtn, recLabel } from "./dom.js";
 import { recordingAudioTracks } from "./audio.js";
+import { toast } from "./ui.js";
 
-let recorder = null, recStart = 0;
-
-// Milliseconds since recording started, or null when not recording.
-export const recordingElapsed = now => (recorder ? now - recStart : null);
+let recorder = null, recStart = 0, countdownTimer = null;
 
 export function toggleRecord() {
   if (recorder) recorder.stop();
-  else startRecording();
+  else if (countdownTimer) stopCountdown();
+  else startCountdown();
+  updateRecButton(performance.now());
+}
+
+function showCount(n) {
+  countdownEl.hidden = false;
+  countdownEl.textContent = n;
+  countdownEl.classList.remove("tick");
+  void countdownEl.offsetWidth;          // restart the CSS animation
+  countdownEl.classList.add("tick");
+}
+
+function startCountdown() {
+  if (typeof MediaRecorder === "undefined") {
+    toast("Recording is not supported in this browser.");
+    return;
+  }
+  let n = COUNTDOWN_SECONDS;
+  showCount(n);
+  countdownTimer = setInterval(() => {
+    n--;
+    if (n > 0) return showCount(n);
+    stopCountdown();
+    startRecording();
+  }, 1000);
+}
+
+function stopCountdown() {
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+  countdownEl.hidden = true;
 }
 
 function startRecording() {
   const videoTrack = canvas.captureStream(30).getVideoTracks()[0];
   const stream = new MediaStream([videoTrack, ...recordingAudioTracks()]);
   const mimeType = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
-  const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+  let rec;
+  try {
+    rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+  } catch (err) {
+    videoTrack.stop();
+    toast("Could not start recording: " + err.message);
+    return;
+  }
   const chunks = [];
   rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   rec.onstop = () => {
     videoTrack.stop();
+    const ext = rec.mimeType.includes("mp4") ? "mp4" : "webm";
     const blob = new Blob(chunks, { type: rec.mimeType });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `air-strings-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${rec.mimeType.includes("mp4") ? "mp4" : "webm"}`;
+    a.download = `air-strings-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${ext}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     recorder = null;
-    recBtn.classList.remove("recording");
-    recBtn.textContent = "R Record";
+    updateRecButton(performance.now());
+    toast(`Video saved to your downloads (${ext.toUpperCase()}).`);
     log("> saved video");
   };
   rec.start(1000);
   recorder = rec;
   recStart = performance.now();
-  recBtn.classList.add("recording");
+  updateRecButton(recStart);
   log("> recording");
+}
+
+let lastLabel = "";
+
+export function updateRecButton(now) {
+  let label = "Record";
+  if (recorder) {
+    const secs = Math.floor((now - recStart) / 1000);
+    label = `Stop ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  } else if (countdownTimer) {
+    label = "Cancel";
+  }
+  if (label === lastLabel) return;
+  lastLabel = label;
+  recLabel.textContent = label;
+  recBtn.classList.toggle("recording", Boolean(recorder));
+  recBtn.classList.toggle("counting", Boolean(countdownTimer));
+  recBtn.setAttribute("aria-pressed", String(Boolean(recorder)));
 }

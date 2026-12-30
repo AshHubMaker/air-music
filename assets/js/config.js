@@ -26,7 +26,22 @@ export const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A",
 
 export const CHORD_ZONE = 0.3;           // left fraction of the screen reserved for the chord hand in guitar mode
 export const STRUM_TIPS = [8, 12];       // index and middle fingertips
-export const MIN_SPEED = 250;            // px/s needed to count as a pluck or hit
+// The sensitivity setting (0..1) picks the fingertip speed, in px/s, needed to count as a pluck or hit.
+export const SPEED_AT_LOW_SENSITIVITY = 600;
+export const SPEED_AT_HIGH_SENSITIVITY = 100;
 export const COOLDOWN_MS = 90;
 export const MAX_FRAME_GAP_MS = 400;
 export const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+export const MODES = ["guitar", "harp", "drums"];
+export const MODE_HINTS = {
+  guitar: "Swipe through the strings to strum. Raise fingers in the blue zone to change chord.",
+  harp: "Every note is in key. Use both hands and play freely.",
+  drums: "Flick a fingertip into a pad. Faster flicks play louder.",
+};
+export const DEFAULT_SETTINGS = { volume: 0.8, sensitivity: 0.7, stats: false, mode: "guitar" };
+export const NO_HAND_HINT_MS = 1500;
+export const COUNTDOWN_SECONDS = 3;
+
+export const COPYRIGHT = "© 2026 jmrashed";
+export const SITE_URL = "jmrashed.github.io/air-music";

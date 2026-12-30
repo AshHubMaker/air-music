@@ -1,7 +1,8 @@
-import { CHORDS, CHORD_ZONE, COOLDOWN_MS, HARP, MAX_FRAME_GAP_MS, MIN_SPEED, NOTE_NAMES, OPEN, STRUM_TIPS } from "./config.js";
+import { CHORDS, CHORD_ZONE, COOLDOWN_MS, HARP, MAX_FRAME_GAP_MS, NOTE_NAMES, OPEN, STRUM_TIPS } from "./config.js";
 import { log } from "./dom.js";
 import { playDrum, playNote } from "./audio.js";
 import { toScreen } from "./layout.js";
+import { minSpeed } from "./settings.js";
 import { state } from "./state.js";
 
 const prevTips = new Map();       // "hand:tip" -> {x, y, t}
@@ -25,11 +26,11 @@ function tipMotion(key, lm, now) {
   prevTips.set(key, { ...p, t: now });
   if (!prev || now - prev.t > MAX_FRAME_GAP_MS || now <= prev.t) return null;
   const speed = Math.hypot(p.x - prev.x, p.y - prev.y) / ((now - prev.t) / 1000);
-  return speed < MIN_SPEED ? null : { prev, p, speed };
+  return speed < minSpeed() ? null : { prev, p, speed };
 }
 
 function velocityOf(speed) {
-  return Math.min(1, (speed - MIN_SPEED) / 3000 + 0.2);
+  return Math.min(1, (speed - minSpeed()) / 3000 + 0.2);
 }
 
 function burst(x, y, color, count) {
