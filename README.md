@@ -1,19 +1,61 @@
-# Air Strings
+<p align="center">
+  <img src="assets/img/favicon.svg" alt="Air Strings logo" width="96" height="96">
+</p>
 
-Play guitar, harp and drums in the air with your webcam. Air Strings tracks your hands in the browser and turns finger movement into sound. No install, no server, no account.
+<h1 align="center">Air Strings</h1>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Deploy](https://github.com/jmrashed/air-music/actions/workflows/pages.yml/badge.svg)](https://github.com/jmrashed/air-music/actions/workflows/pages.yml)
+<p align="center">
+  Play guitar, harp and drums in the air with your webcam. Air Strings tracks your hands in the browser and turns finger movement into sound. No install, no server, no account.
+</p>
 
-**Live demo:** https://jmrashed.github.io/air-music/
+<p align="center">
+  <a href="https://jmrashed.github.io/air-music/"><img alt="live app" src="https://img.shields.io/website?url=https%3A%2F%2Fjmrashed.github.io%2Fair-music%2F&label=live%20app&up_message=online&down_message=offline"></a>
+  <a href="https://github.com/jmrashed/air-music/actions/workflows/pages.yml"><img alt="deploy" src="https://img.shields.io/github/actions/workflow/status/jmrashed/air-music/pages.yml?branch=main&label=deploy&logo=github"></a>
+  <a href="https://github.com/jmrashed/air-music/commits/main"><img alt="commit activity" src="https://img.shields.io/github/commit-activity/m/jmrashed/air-music?label=commits"></a>
+  <a href="https://github.com/jmrashed/air-music/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/jmrashed/air-music?label=last%20commit"></a>
+  <img alt="dependencies" src="https://img.shields.io/badge/dependencies-none-brightgreen">
+  <img alt="build step" src="https://img.shields.io/badge/build%20step-none-brightgreen">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/jmrashed/air-music?label=license"></a>
+  <br>
+  <a href="https://github.com/jmrashed/air-music/stargazers"><img alt="stars" src="https://img.shields.io/github/stars/jmrashed/air-music?label=stars&logo=github"></a>
+  <a href="https://github.com/jmrashed/air-music/forks"><img alt="forks" src="https://img.shields.io/github/forks/jmrashed/air-music?label=forks&logo=github"></a>
+  <a href="https://github.com/jmrashed/air-music/graphs/contributors"><img alt="contributors" src="https://img.shields.io/github/contributors/jmrashed/air-music?label=contributors"></a>
+  <a href="https://github.com/jmrashed/air-music/issues"><img alt="open issues" src="https://img.shields.io/github/issues/jmrashed/air-music?label=issues"></a>
+  <a href="https://github.com/jmrashed/air-music/labels/good%20first%20issue"><img alt="good first issues" src="https://img.shields.io/github/issues/jmrashed/air-music/good%20first%20issue?label=good%20first%20issues&color=7057ff"></a>
+  <a href="https://github.com/jmrashed/air-music/pulls?q=is%3Apr+is%3Aclosed"><img alt="PRs closed" src="https://img.shields.io/github/issues-pr-closed/jmrashed/air-music?label=PRs%20closed&color=8957e5"></a>
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
+</p>
+
+<p align="center">
+  <a href="https://jmrashed.github.io/air-music/">
+    <img src="docs/screenshots/demo.gif" alt="Guitar mode: one hand strums glowing strings while the other holds up two fingers to select a G chord" width="800">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://jmrashed.github.io/air-music/"><b>Try it in your browser</b></a> · no install, just allow the camera
+</p>
+
+## Screenshots
+
+| Guitar | Harp | Drums |
+| --- | --- | --- |
+| [![Guitar mode with chord chart and strummed strings](docs/screenshots/guitar.png)](docs/screenshots/guitar.png) | [![Harp mode with ten strings played by both hands](docs/screenshots/harp.png)](docs/screenshots/harp.png) | [![Drums mode with five pads hit by fingertips](docs/screenshots/drums.png)](docs/screenshots/drums.png) |
+| Strum with one hand, pick chords with the other. | Ten strings, every note in key. | Flick your fingertips into the pads. |
+
+| Start screen | How to play |
+| --- | --- |
+| [![Start screen with instrument cards](docs/screenshots/start.png)](docs/screenshots/start.png) | [![Help dialog with chord chart and keyboard shortcuts](docs/screenshots/help.png)](docs/screenshots/help.png) |
 
 ## Features
 
 - **Guitar**: strum six strings with one hand; pick the chord with the other hand in the left zone.
 - **Harp**: ten strings, every note in key, play with both hands.
 - **Drums**: tap the pads with your fingertips.
-- **Recording**: capture the canvas and audio as a video file (MP4 or WebM, depending on the browser).
+- **Recording**: a 3 second countdown, then the canvas and audio are captured as a video file (MP4 or WebM, depending on the browser).
 - Velocity-sensitive: faster movement plays louder.
+- Adjustable volume and sensitivity, remembered between visits along with the last instrument.
+- On-screen guidance: a prompt when no hand is visible, a tip for each instrument and a chord chart in the chord zone.
 - Everything runs locally. Camera frames never leave your machine.
 
 ## Controls
@@ -21,7 +63,14 @@ Play guitar, harp and drums in the air with your webcam. Air Strings tracks your
 | Input | Action |
 | --- | --- |
 | `1` / `2` / `3` | Switch to guitar / harp / drums |
-| `R` | Start or stop recording |
+| `R` | Start recording after a 3 second countdown; press again to cancel or stop |
+| `S` | Open settings (volume, sensitivity, tracking stats) |
+| `H` or `?` | Show how to play |
+| `F` | Toggle fullscreen |
+| `D` | Toggle tracking stats |
+| `Esc` | Close settings or help |
+
+Every action also has a button in the top bar.
 
 Guitar chords are chosen by how many fingers the chord hand holds up:
 
@@ -40,7 +89,7 @@ python3 -m http.server 8000
 # or: npx serve .
 ```
 
-Open http://localhost:8000, click **Start camera** and allow camera access.
+Open http://localhost:8000, click **Start playing** and allow camera access.
 
 ### Requirements
 
@@ -61,20 +110,23 @@ Open http://localhost:8000, click **Start camera** and allow camera access.
 index.html              page markup
 assets/
   css/main.css          styles
-  js/main.js            entry point: start-up, mode switching, main loop
-  js/config.js          tunings, chords, pads and tuning constants
+  js/main.js            entry point: start-up, mode switching, shortcuts, main loop
+  js/config.js          tunings, chords, pads, hints and tuning constants
+  js/settings.js        saved preferences (volume, sensitivity, stats, mode)
+  js/ui.js              toast, hand prompt, loading steps, settings, help, fullscreen
   js/audio.js           Web Audio synthesis (strings and drums)
   js/tracking.js        camera and MediaPipe hand tracking
   js/instruments.js     string and pad hit detection
   js/render.js          canvas drawing
-  js/recorder.js        video recording
+  js/recorder.js        recording countdown and video capture
   js/layout.js          screen sizing and string/pad positions
   js/state.js           shared state
   js/dom.js             element references and the on-screen log
   img/                  favicon and social preview image
+docs/screenshots/        README demo GIF and screenshots (not deployed)
 ```
 
-Tuning constants such as `MIN_SPEED`, `COOLDOWN_MS` and `CHORD_ZONE` live in `assets/js/config.js`.
+Tuning constants such as the sensitivity speed range, `COOLDOWN_MS` and `CHORD_ZONE` live in `assets/js/config.js`.
 
 ## Privacy
 
