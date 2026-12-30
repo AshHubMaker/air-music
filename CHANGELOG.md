@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Piano mode (`4`): two octaves from middle C. Each finger presses the key under it by bending down quickly, measured against its own knuckle, with velocity-sensitive additive piano synthesis.
+- Floor tom and ride pads, making the drums a seven-piece kit.
 - Favicon, social preview image and meta tags for link sharing.
 - Redesigned start screen with instrument cards, a privacy note and step-by-step loading progress.
 - Prompt to show a hand when none is visible, and a playing tip when switching instruments.
@@ -19,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Drum pads trigger only on a downward strike, so pulling a finger back out no longer plays a second hit.
 - Tracking stats and the event log are hidden by default (`D` to show).
 - Interface uses the system font, larger touch targets and visible keyboard focus; animations respect reduced-motion settings.
 - The fixed minimum swipe speed is replaced by the sensitivity setting.

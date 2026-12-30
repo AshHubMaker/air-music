@@ -1,4 +1,4 @@
-import { COPYRIGHT, CHORD_BY_FINGERS, CHORD_ZONE, HAND_CONNECTIONS, SITE_URL, STRUM_TIPS } from "./config.js";
+import { COPYRIGHT, CHORD_BY_FINGERS, CHORD_ZONE, HAND_CONNECTIONS, PIANO_TIPS, SITE_URL, STRUM_TIPS } from "./config.js";
 import { ctx, video } from "./dom.js";
 import { noteFor, noteName } from "./instruments.js";
 import { toScreen } from "./layout.js";
@@ -101,8 +101,44 @@ export function drawPads() {
     ctx.fillStyle = "#e6e9ef";
     ctx.font = `700 14px ${UI_FONT}`;
     ctx.textAlign = "center";
-    ctx.fillText(pad.kind.toUpperCase(), pad.x, pad.y + 5);
+    ctx.fillText(pad.label, pad.x, pad.y + 5);
     ctx.textAlign = "left";
+  }
+}
+
+export function drawKeys() {
+  const { keys } = state;
+  if (!keys.length) return;
+  for (const black of [false, true]) {
+    for (const k of keys) {
+      if (k.black !== black) continue;
+      k.lit *= 0.9;
+      const y = k.y + k.lit * 5;                  // pressed keys dip slightly
+      ctx.save();
+      if (k.lit > 0.02) {
+        ctx.shadowColor = "#f5c84c";
+        ctx.shadowBlur = 30 * k.lit;
+      }
+      ctx.fillStyle = black ? "rgba(12,14,20,0.92)" : "rgba(240,244,250,0.16)";
+      ctx.beginPath();
+      ctx.roundRect(k.x + 1, y, k.w - 2, k.h, [0, 0, 6, 6]);
+      ctx.fill();
+      if (k.lit > 0.02) {
+        ctx.fillStyle = `rgba(245,200,76,${k.lit * 0.75})`;
+        ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.3)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      if (!black) {
+        ctx.fillStyle = k.lit > 0.2 ? "#14120a" : "rgba(230,233,239,0.7)";
+        ctx.font = `600 11px ${UI_FONT}`;
+        ctx.textAlign = "center";
+        ctx.fillText(noteName(k.midi), k.x + k.w / 2, y + k.h - 12);
+        ctx.textAlign = "left";
+      }
+    }
   }
 }
 
@@ -141,7 +177,7 @@ export function drawHand(lms, isChordHand) {
   ctx.fillStyle = "#fff";
   ctx.shadowColor = "#fff";
   ctx.shadowBlur = 18;
-  for (const tip of STRUM_TIPS) {
+  for (const tip of state.mode === "piano" ? PIANO_TIPS : STRUM_TIPS) {
     ctx.beginPath();
     ctx.arc(pts[tip].x, pts[tip].y, 7, 0, Math.PI * 2);
     ctx.fill();

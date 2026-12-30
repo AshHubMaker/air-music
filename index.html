@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Air Strings</title>
-<meta name="description" content="Play guitar, harp and drums in the air with your webcam. Hand tracking runs in your browser.">
+<meta name="description" content="Play guitar, harp, drums and piano in the air with your webcam. Hand tracking runs in your browser.">
 <meta name="author" content="jmrashed">
 <meta name="theme-color" content="#07080b">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://jmrashed.github.io/air-music/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Air Strings">
-<meta property="og:description" content="Play guitar, harp and drums in the air with your webcam. Hand tracking runs in your browser.">
+<meta property="og:description" content="Play guitar, harp, drums and piano in the air with your webcam. Hand tracking runs in your browser.">
 <meta property="og:url" content="https://jmrashed.github.io/air-music/">
 <meta property="og:image" content="https://jmrashed.github.io/air-music/assets/img/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -28,6 +28,7 @@
     <button role="tab" data-mode="guitar" aria-selected="false"><kbd>1</kbd>Guitar</button>
     <button role="tab" data-mode="harp" aria-selected="false"><kbd>2</kbd>Harp</button>
     <button role="tab" data-mode="drums" aria-selected="false"><kbd>3</kbd>Drums</button>
+    <button role="tab" data-mode="piano" aria-selected="false"><kbd>4</kbd>Piano</button>
   </div>
   <button id="recBtn" class="pill rec" aria-pressed="false" title="Record a video (R)">
     <span class="dot" aria-hidden="true"></span><span id="recLabel">Record</span>
@@ -80,10 +81,12 @@
   <h3>Harp</h3>
   <p>Ten strings across the whole screen. Every note is in key, so use both hands and play freely.</p>
   <h3>Drums</h3>
-  <p>Flick a fingertip into a pad to hit it. Faster flicks play louder.</p>
+  <p>A seven-piece kit. Strike down onto a pad with a fingertip, like hitting a drum with a stick. Faster strikes play louder.</p>
+  <h3>Piano</h3>
+  <p>Two octaves from middle C. Hold your hands over the keys, fingers up, and tap a finger down quickly, like pressing a real key. Each finger plays the key it is over; moving your whole hand does not play.</p>
   <h3>Keys</h3>
   <dl class="keys">
-    <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Guitar, harp, drums</dd>
+    <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dt><dd>Guitar, harp, drums, piano</dd>
     <dt><kbd>R</kbd></dt><dd>Record a video (3 second countdown), press again to stop</dd>
     <dt><kbd>S</kbd></dt><dd>Settings: volume and sensitivity</dd>
     <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
@@ -99,11 +102,12 @@
   <div class="card">
     <img class="logo" src="assets/img/favicon.svg" alt="" width="64" height="64">
     <h1>Air Strings</h1>
-    <p class="tagline">Play guitar, harp and drums in the air. All you need is a webcam and your hands.</p>
+    <p class="tagline">Play guitar, harp, drums and piano in the air. All you need is a webcam and your hands.</p>
     <ul class="modes">
       <li style="--c: #f5c84c"><b>Guitar</b><span>Strum with one hand, pick chords with the other.</span></li>
       <li style="--c: #4dabf7"><b>Harp</b><span>Ten strings, every note in key. Use both hands.</span></li>
-      <li style="--c: #ff6b6b"><b>Drums</b><span>Flick your fingertips into the pads.</span></li>
+      <li style="--c: #ff6b6b"><b>Drums</b><span>Strike down onto a seven-piece kit.</span></li>
+      <li style="--c: #a9e34b"><b>Piano</b><span>Tap two octaves of keys with all ten fingers.</span></li>
     </ul>
     <button id="startBtn" class="primary">Start playing</button>
     <ol id="steps" hidden aria-label="Loading">

@@ -6,6 +6,7 @@ export const state = {
   currentChord: null,
   strings: [],
   pads: [],
+  keys: [],
   sparks: [],
 };
 

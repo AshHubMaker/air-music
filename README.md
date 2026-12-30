@@ -5,7 +5,7 @@
 <h1 align="center">Air Strings</h1>
 
 <p align="center">
-  Play guitar, harp and drums in the air with your webcam. Air Strings tracks your hands in the browser and turns finger movement into sound. No install, no server, no account.
+  Play guitar, harp, drums and piano in the air with your webcam. Air Strings tracks your hands in the browser and turns finger movement into sound. No install, no server, no account.
 </p>
 
 <p align="center">
@@ -38,10 +38,15 @@
 
 ## Screenshots
 
-| Guitar | Harp | Drums |
-| --- | --- | --- |
-| [![Guitar mode with chord chart and strummed strings](docs/screenshots/guitar.png)](docs/screenshots/guitar.png) | [![Harp mode with ten strings played by both hands](docs/screenshots/harp.png)](docs/screenshots/harp.png) | [![Drums mode with five pads hit by fingertips](docs/screenshots/drums.png)](docs/screenshots/drums.png) |
-| Strum with one hand, pick chords with the other. | Ten strings, every note in key. | Flick your fingertips into the pads. |
+| Guitar | Harp |
+| --- | --- |
+| [![Guitar mode with chord chart and strummed strings](docs/screenshots/guitar.png)](docs/screenshots/guitar.png) | [![Harp mode with ten strings played by both hands](docs/screenshots/harp.png)](docs/screenshots/harp.png) |
+| Strum with one hand, pick chords with the other. | Ten strings, every note in key. |
+
+| Drums | Piano |
+| --- | --- |
+| [![Drums mode with a seven-piece kit struck by fingertips](docs/screenshots/drums.png)](docs/screenshots/drums.png) | [![Piano mode with two octaves of keys pressed by all ten fingers](docs/screenshots/piano.png)](docs/screenshots/piano.png) |
+| Strike down onto a seven-piece kit. | Tap two octaves of keys with all ten fingers. |
 
 | Start screen | How to play |
 | --- | --- |
@@ -51,7 +56,8 @@
 
 - **Guitar**: strum six strings with one hand; pick the chord with the other hand in the left zone.
 - **Harp**: ten strings, every note in key, play with both hands.
-- **Drums**: tap the pads with your fingertips.
+- **Drums**: a seven-piece kit (hi-hat, crash, snare, tom, kick, floor tom, ride); strike down onto a pad like hitting it with a stick.
+- **Piano**: two octaves from middle C; hold your hands over the keys and tap a finger down to press the key under it.
 - **Recording**: a 3 second countdown, then the canvas and audio are captured as a video file (MP4 or WebM, depending on the browser).
 - Velocity-sensitive: faster movement plays louder.
 - Adjustable volume and sensitivity, remembered between visits along with the last instrument.
@@ -62,7 +68,7 @@
 
 | Input | Action |
 | --- | --- |
-| `1` / `2` / `3` | Switch to guitar / harp / drums |
+| `1` / `2` / `3` / `4` | Switch to guitar / harp / drums / piano |
 | `R` | Start recording after a 3 second countdown; press again to cancel or stop |
 | `S` | Open settings (volume, sensitivity, tracking stats) |
 | `H` or `?` | Show how to play |
@@ -101,7 +107,7 @@ Open http://localhost:8000, click **Start playing** and allow camera access.
 
 1. [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) detects up to two hands and 21 landmarks per hand on each video frame.
 2. Fingertip speed and position are checked against the strings or pads on screen. Crossing a string or hitting a pad above a minimum speed triggers a note.
-3. Notes are synthesized with the Web Audio API: Karplus-Strong plucked strings for guitar and harp, oscillators and filtered noise for drums.
+3. Notes are synthesized with the Web Audio API: Karplus-Strong plucked strings for guitar and harp, additive synthesis with inharmonic partials for piano, and oscillators and filtered noise for drums.
 4. The video, overlays and audio are drawn to one canvas and recorded with `MediaRecorder`.
 
 ## Project structure
@@ -114,12 +120,12 @@ assets/
   js/config.js          tunings, chords, pads, hints and tuning constants
   js/settings.js        saved preferences (volume, sensitivity, stats, mode)
   js/ui.js              toast, hand prompt, loading steps, settings, help, fullscreen
-  js/audio.js           Web Audio synthesis (strings and drums)
+  js/audio.js           Web Audio synthesis (strings, piano and drums)
   js/tracking.js        camera and MediaPipe hand tracking
-  js/instruments.js     string and pad hit detection
+  js/instruments.js     string, pad and piano key hit detection
   js/render.js          canvas drawing
   js/recorder.js        recording countdown and video capture
-  js/layout.js          screen sizing and string/pad positions
+  js/layout.js          screen sizing and string, pad and key positions
   js/state.js           shared state
   js/dom.js             element references and the on-screen log
   img/                  favicon and social preview image

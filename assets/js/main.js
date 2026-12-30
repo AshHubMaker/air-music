@@ -1,10 +1,10 @@
-import { CHORDS, CHORD_BY_FINGERS, HARP, MODE_HINTS, OPEN } from "./config.js";
-import { audioState, isAudioReady, playNote, pluckBuffer, startAudio } from "./audio.js";
+import { CHORDS, CHORD_BY_FINGERS, HARP, MODE_HINTS, OPEN, PIANO_LOW, PIANO_OCTAVES } from "./config.js";
+import { audioState, isAudioReady, pianoBuffer, playNote, pluckBuffer, startAudio } from "./audio.js";
 import { audioStateEl, bar, fpsEl, handsEl, log, modeButtons, recBtn, startBtn, startScreen } from "./dom.js";
-import { checkPads, checkStrings, isChordHand, resetMotion } from "./instruments.js";
+import { checkKeys, checkPads, checkStrings, isChordHand, resetMotion } from "./instruments.js";
 import { layout, resize } from "./layout.js";
 import { toggleRecord, updateRecButton } from "./recorder.js";
-import { drawChordZone, drawHand, drawPads, drawSparks, drawStrings, drawVideo, drawWatermark } from "./render.js";
+import { drawChordZone, drawHand, drawKeys, drawPads, drawSparks, drawStrings, drawVideo, drawWatermark } from "./render.js";
 import { saveSettings, settings } from "./settings.js";
 import { state } from "./state.js";
 import { showRepoStats } from "./github.js";
@@ -43,6 +43,7 @@ function loop() {
     hands.forEach((lms, h) => {
       if (isChordHand(lms)) chordHand = lms;
       else if (state.mode === "drums") checkPads(h, lms, now);
+      else if (state.mode === "piano") checkKeys(h, lms, now);
       else checkStrings(h, lms, now);
     });
     if (state.mode === "guitar") updateChord(chordHand);
@@ -53,6 +54,7 @@ function loop() {
   if (state.mode === "guitar") drawChordZone();
   drawStrings();
   drawPads();
+  drawKeys();
   drawSparks();
   for (const lms of hands) drawHand(lms, isChordHand(lms));
   drawWatermark();
@@ -85,6 +87,7 @@ async function start() {
     showStep("sound");
     await nextFrame();                    // let the step render before the synchronous synthesis below
     for (const m of new Set([...OPEN, ...Object.values(CHORDS).flat(), ...HARP])) if (m != null) pluckBuffer(m);
+    for (let m = PIANO_LOW; m <= PIANO_LOW + 12 * PIANO_OCTAVES; m++) pianoBuffer(m);
 
     startScreen.remove();
     bar.hidden = false;
@@ -101,6 +104,7 @@ const SHORTCUTS = {
   "1": () => setMode("guitar"),
   "2": () => setMode("harp"),
   "3": () => setMode("drums"),
+  "4": () => setMode("piano"),
   r: toggleRecord,
   s: () => toggleSettings(),
   h: toggleHelp,

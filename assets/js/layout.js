@@ -1,4 +1,4 @@
-import { CHORD_ZONE, HARP, OPEN, PADS } from "./config.js";
+import { CHORD_ZONE, HARP, OPEN, PADS, PAD_RADIUS, PIANO_LOW, PIANO_OCTAVES } from "./config.js";
 import { canvas, ctx, video } from "./dom.js";
 import { state, view } from "./state.js";
 
@@ -26,9 +26,13 @@ export function toScreen(lm) {
 
 export function layout() {
   const { W, H, mode } = state;
-  state.strings = []; state.pads = [];
+  state.strings = []; state.pads = []; state.keys = [];
+  if (mode === "piano") {
+    state.keys = pianoKeys(W, H);
+    return;
+  }
   if (mode === "drums") {
-    const r = Math.min(W, H) * 0.11;
+    const r = Math.min(W, H) * PAD_RADIUS;
     state.pads = PADS.map(p => ({ ...p, x: p.fx * W, y: p.fy * H, r, flash: 0, lastHit: 0 }));
     return;
   }
@@ -38,4 +42,23 @@ export function layout() {
   for (let i = 0; i < n; i++) {
     state.strings.push({ i, y: top + (bottom - top) * (i / (n - 1)), x0, x1: W * 0.97, amp: 0, phase: 0, lastHit: 0, color: `hsl(${(i / n) * 300}, 90%, 65%)` });
   }
+}
+
+const SHARPS = [1, 3, 6, 8, 10];
+
+// White keys span the screen; black keys sit on the boundaries between them, on top.
+function pianoKeys(W, H) {
+  const last = PIANO_LOW + 12 * PIANO_OCTAVES;
+  let whites = 0;
+  for (let m = PIANO_LOW; m <= last; m++) if (!SHARPS.includes(m % 12)) whites++;
+  const x0 = W * 0.04, ww = (W * 0.92) / whites, top = H * 0.5, wh = H * 0.4;
+  const keys = [];
+  let wi = 0;
+  for (let m = PIANO_LOW; m <= last; m++) {
+    const black = SHARPS.includes(m % 12);
+    const w = black ? ww * 0.6 : ww;
+    keys.push({ midi: m, black, x: black ? x0 + wi * ww - w / 2 : x0 + wi * ww, y: top, w, h: black ? wh * 0.6 : wh, lit: 0, lastHit: 0 });
+    if (!black) wi++;
+  }
+  return keys;
 }

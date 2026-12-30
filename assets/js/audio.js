@@ -2,6 +2,7 @@ import { settings } from "./settings.js";
 
 let audio, bus, master, recordDest, noiseBuffer;
 const buffers = new Map();
+const pianoBuffers = new Map();
 
 export const isAudioReady = () => Boolean(audio);
 export const audioState = () => (audio ? audio.state : "-");
@@ -132,9 +133,58 @@ const DRUMS = {
   hihat: (t, o, v) => noise("highpass", 7000, 0.06, 0.5 * v, t, o),
   tom:   (t, o, v) => tone("sine", 240, 120, 0.35, 0.9 * v, t, o),
   crash: (t, o, v) => noise("highpass", 4500, 1.3, 0.45 * v, t, o),
+  floor: (t, o, v) => tone("sine", 150, 70, 0.55, 1.0 * v, t, o),
+  ride:  (t, o, v) => { noise("bandpass", 6500, 0.7, 0.35 * v, t, o); tone("triangle", 520, 500, 0.6, 0.12 * v, t, o); },
 };
 
 export function playDrum(kind, velocity, pan) {
   if (audio.state !== "running") audio.resume();
   DRUMS[kind](audio.currentTime, panner(pan), 0.4 + 0.6 * velocity);
+}
+
+// Additive piano: slightly inharmonic partials that decay faster the higher they are, plus a hammer thump.
+// Rendered once per note; sines use a rotation recurrence because a 3 s note is ~144k samples per partial.
+export function pianoBuffer(midi) {
+  if (pianoBuffers.has(midi)) return pianoBuffers.get(midi);
+  const sr = audio.sampleRate;
+  const f = 440 * Math.pow(2, (midi - 69) / 12);
+  const len = Math.floor(sr * 3);
+  const buf = audio.createBuffer(1, len, sr);
+  const out = buf.getChannelData(0);
+  const pitchDecay = Math.pow(f / 261.6, 0.4);
+  for (let n = 1; n <= 10; n++) {
+    const fn = n * f * Math.sqrt(1 + 0.0004 * n * n);
+    if (fn > sr / 2.2) break;
+    const w = (2 * Math.PI * fn) / sr, cw = Math.cos(w), sw = Math.sin(w);
+    const k = Math.exp(-((0.9 + n * 0.45) * pitchDecay) / sr);
+    let s = 0, c = 1, env = 0.35 / Math.pow(n, 1.6);
+    for (let i = 0; i < len; i++) {
+      out[i] += env * s;
+      const ns = s * cw + c * sw;
+      c = c * cw - s * sw;
+      s = ns;
+      env *= k;
+    }
+  }
+  const attack = sr * 0.004, thump = sr * 0.02, fade = sr * 0.2;
+  for (let i = 0; i < len; i++) {
+    if (i < attack) out[i] *= i / attack;
+    if (i < thump) out[i] += (Math.random() * 2 - 1) * 0.06 * (1 - i / thump);
+    if (i > len - fade) out[i] *= (len - i) / fade;   // avoid a click where the buffer ends
+  }
+  pianoBuffers.set(midi, buf);
+  return buf;
+}
+
+export function playPiano(midi, velocity, pan = 0) {
+  if (audio.state !== "running") audio.resume();
+  const src = audio.createBufferSource();
+  src.buffer = pianoBuffer(midi);
+  const filter = audio.createBiquadFilter();           // harder presses sound brighter, as on a real piano
+  filter.type = "lowpass";
+  filter.frequency.value = 1500 + 7000 * velocity;
+  const gain = audio.createGain();
+  gain.gain.value = 0.3 + 0.7 * velocity;
+  src.connect(filter).connect(gain).connect(panner(pan));
+  src.start();
 }
