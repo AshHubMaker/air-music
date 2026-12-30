@@ -45,3 +45,5 @@ export const COUNTDOWN_SECONDS = 3;
 
 export const COPYRIGHT = "© 2026 jmrashed";
 export const SITE_URL = "jmrashed.github.io/air-music";
+export const REPO = "jmrashed/air-music";
+export const REPO_STATS_CACHE_MS = 60 * 60 * 1000;

@@ -22,7 +22,7 @@
   <a href="https://github.com/jmrashed/air-music/graphs/contributors"><img alt="contributors" src="https://img.shields.io/github/contributors/jmrashed/air-music?label=contributors"></a>
   <a href="https://github.com/jmrashed/air-music/issues"><img alt="open issues" src="https://img.shields.io/github/issues/jmrashed/air-music?label=issues"></a>
   <a href="https://github.com/jmrashed/air-music/labels/good%20first%20issue"><img alt="good first issues" src="https://img.shields.io/github/issues/jmrashed/air-music/good%20first%20issue?label=good%20first%20issues&color=7057ff"></a>
-  <a href="https://github.com/jmrashed/air-music/pulls?q=is%3Apr+is%3Aclosed"><img alt="PRs closed" src="https://img.shields.io/github/issues-pr-closed/jmrashed/air-music?label=PRs%20closed&color=8957e5"></a>
+  <a href="https://github.com/jmrashed/air-music/pulls?q=is%3Apr+is%3Amerged"><img alt="PRs merged" src="https://img.shields.io/github/issues-search/jmrashed/air-music?query=is%3Apr%20is%3Amerged&label=PRs%20merged&color=8957e5"></a>
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen"></a>
 </p>
 
@@ -130,7 +130,7 @@ Tuning constants such as the sensitivity speed range, `COOLDOWN_MS` and `CHORD_Z
 
 ## Privacy
 
-Hand tracking runs entirely in your browser. The page downloads the MediaPipe library and model from public CDNs (jsDelivr and Google Storage); no video, audio or tracking data is sent anywhere. Recordings are saved straight to your device.
+Hand tracking runs entirely in your browser. The page downloads the MediaPipe library and model from public CDNs (jsDelivr and Google Storage) and reads the public star and fork counts from the GitHub API; no video, audio or tracking data is sent anywhere. Recordings are saved straight to your device.
 
 ## Contributing
 

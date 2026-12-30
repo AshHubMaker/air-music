@@ -7,6 +7,7 @@ import { toggleRecord, updateRecButton } from "./recorder.js";
 import { drawChordZone, drawHand, drawPads, drawSparks, drawStrings, drawVideo, drawWatermark } from "./render.js";
 import { saveSettings, settings } from "./settings.js";
 import { state } from "./state.js";
+import { showRepoStats } from "./github.js";
 import { CAMERA_ERRORS, countExtendedFingers, detectHands, isTracking, loadHandModel, startCamera } from "./tracking.js";
 import { initControls, showStartError, showStep, toast, toggleFullscreen, toggleHelp, toggleSettings, toggleStats, updateCoach } from "./ui.js";
 
@@ -123,4 +124,5 @@ startBtn.addEventListener("click", start);
 recBtn.addEventListener("click", () => isAudioReady() && toggleRecord());
 modeButtons.forEach(b => b.addEventListener("click", () => isAudioReady() && setMode(b.dataset.mode)));
 initControls();
+showRepoStats();
 resize();
