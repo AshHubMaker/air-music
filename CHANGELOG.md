@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-30
+
+### Added
+
+- Guitar mode with six strummable strings and gesture-based chord selection (Em, C, G, Am, F, D).
+- Harp mode with ten strings for two-handed play.
+- Drums mode with fingertip-triggered pads.
+- Velocity-sensitive Web Audio synthesis.
+- Canvas and audio recording to MP4 or WebM.
+- Keyboard shortcuts for switching modes and recording.
+
+[Unreleased]: https://github.com/jmrashed/air-music/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/jmrashed/air-music/releases/tag/v1.0.0

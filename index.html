@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Strings</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #07080b; color: #d8dee9; font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; }
+  /* The video is drawn into the canvas so recordings include it; the element itself stays invisible. */
+  video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #07080b; z-index: 10; text-align: center; padding: 24px; }
+  #start h1 { font-size: 34px; letter-spacing: 0.08em; color: #fff; }
+  #start p { max-width: 560px; line-height: 1.6; color: #9aa4b2; font-size: 14px; }
+  #start button { font: inherit; font-size: 16px; padding: 12px 28px; border-radius: 8px; border: 1px solid #f5c84c; background: transparent; color: #f5c84c; cursor: pointer; }
+  #start button:disabled { opacity: 0.5; cursor: wait; }
+  #status { color: #f5c84c; font-size: 13px; min-height: 1em; }
+  #bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+  #bar button { font: inherit; font-size: 13px; padding: 8px 14px; border-radius: 6px; border: 1px solid #2a3140; background: rgba(5, 6, 9, 0.8); color: #9aa4b2; cursor: pointer; }
+  #bar button.active { border-color: #f5c84c; color: #f5c84c; }
+  #bar #recBtn.recording { border-color: #ff4d4d; color: #fff; background: #b91c1c; }
+  #hud { position: fixed; right: 12px; bottom: 12px; width: 300px; background: rgba(5, 6, 9, 0.82); border: 1px solid #222833; border-radius: 6px; font-size: 11px; padding: 8px 10px; pointer-events: none; }
+  #hud .row { display: flex; justify-content: space-between; color: #8fa1b3; margin-bottom: 6px; }
+  #log div { white-space: pre; line-height: 1.45; }
+  #log .play { color: #a3e635; }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted></video>
+<canvas id="canvas"></canvas>
+<div id="bar">
+  <button data-mode="guitar">1 Guitar</button>
+  <button data-mode="harp">2 Harp</button>
+  <button data-mode="drums">3 Drums</button>
+  <button id="recBtn">R Record</button>
+</div>
+<div id="hud">
+  <div class="row"><span>live tracking</span><span id="fps">0 fps</span></div>
+  <div class="row"><span id="hands">hands 0</span><span id="audioState">audio -</span></div>
+  <div id="log"></div>
+</div>
+<div id="start">
+  <h1>AIR STRINGS</h1>
+  <p><b>Guitar</b>: strum the strings with one hand. Hold your other hand in the left zone to pick a chord:
+     fist = Em, 1 finger = C, 2 = G, 3 = Am, 4 = F, 5 = D.<br>
+     <b>Harp</b>: 10 strings, every note fits, use both hands.<br>
+     <b>Drums</b>: tap the pads with your fingertips.<br>
+     Keys: 1 / 2 / 3 switch instrument, R starts and stops recording a video.</p>
+  <button id="startBtn">Start camera</button>
+  <div id="status"></div>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const startBtn = document.getElementById("startBtn");
+const recBtn = document.getElementById("recBtn");
+const statusEl = document.getElementById("status");
+const logEl = document.getElementById("log");
+const fpsEl = document.getElementById("fps");
+const handsEl = document.getElementById("hands");
+const audioStateEl = document.getElementById("audioState");
+
+// MIDI note per string, low E first; null = muted string.
+const OPEN = [40, 45, 50, 55, 59, 64];
+const CHORDS = {
+  Em: [40, 47, 52, 55, 59, 64],
+  C:  [null, 48, 52, 55, 60, 64],
+  G:  [43, 47, 50, 55, 59, 67],
+  Am: [null, 45, 52, 57, 60, 64],
+  F:  [41, 48, 53, 57, 60, 65],
+  D:  [null, null, 50, 57, 62, 66],
+};
+const CHORD_BY_FINGERS = ["Em", "C", "G", "Am", "F", "D"];
+// C major pentatonic, high notes at the top.
+const HARP = [81, 79, 76, 74, 72, 69, 67, 64, 62, 60];
+const PADS = [
+  { kind: "hihat", fx: 0.2,  fy: 0.42, color: "#ffd43b" },
+  { kind: "snare", fx: 0.37, fy: 0.66, color: "#ff6b6b" },
+  { kind: "kick",  fx: 0.5,  fy: 0.84, color: "#da77f2" },
+  { kind: "tom",   fx: 0.63, fy: 0.66, color: "#4dabf7" },
+  { kind: "crash", fx: 0.8,  fy: 0.42, color: "#a9e34b" },
+];
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+const CHORD_ZONE = 0.3;           // left fraction of the screen reserved for the chord hand in guitar mode
+const STRUM_TIPS = [8, 12];       // index and middle fingertips
+const MIN_SPEED = 250;            // px/s needed to count as a pluck or hit
+const COOLDOWN_MS = 90;
+const MAX_FRAME_GAP_MS = 400;
+const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+let W = 0, H = 0;
+let landmarker, audio, bus, recordDest, noiseBuffer;
+let mode = "guitar";
+let currentChord = null;
+let strings = [], pads = [];
+let recorder = null, recStart = 0;
+const view = { dx: 0, dy: 0, dw: 1, dh: 1 };
+const buffers = new Map();
+const prevTips = new Map();       // "hand:tip" -> {x, y, t}
+const sparks = [];
+
+// ---------- layout ----------
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  updateView();
+  layout();
+}
+
+// Matches object-fit: cover, so landmarks land where the hand is drawn.
+function updateView() {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const s = Math.max(W / vw, H / vh);
+  view.dw = vw * s; view.dh = vh * s;
+  view.dx = (W - view.dw) / 2; view.dy = (H - view.dh) / 2;
+}
+
+function toScreen(lm) {
+  return { x: W - (view.dx + lm.x * view.dw), y: view.dy + lm.y * view.dh };
+}
+
+function layout() {
+  strings = []; pads = [];
+  if (mode === "drums") {
+    const r = Math.min(W, H) * 0.11;
+    pads = PADS.map(p => ({ ...p, x: p.fx * W, y: p.fy * H, r, flash: 0, lastHit: 0 }));
+    return;
+  }
+  const n = mode === "guitar" ? OPEN.length : HARP.length;
+  const x0 = W * ((mode === "guitar" ? CHORD_ZONE : 0) + 0.05);
+  const top = H * 0.2, bottom = H * 0.8;
+  for (let i = 0; i < n; i++) {
+    strings.push({ i, y: top + (bottom - top) * (i / (n - 1)), x0, x1: W * 0.97, amp: 0, phase: 0, lastHit: 0, color: `hsl(${(i / n) * 300}, 90%, 65%)` });
+  }
+}
+
+function setMode(next) {
+  mode = next;
+  currentChord = null;
+  prevTips.clear();
+  layout();
+  document.querySelectorAll("#bar [data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  log(`> mode ${mode}`);
+}
+
+// ---------- audio ----------
+
+function setupAudio() {
+  audio = new AudioContext({ latencyHint: "interactive" });
+  const comp = audio.createDynamicsCompressor();
+  comp.threshold.value = -14;
+  comp.ratio.value = 4;
+  bus = audio.createGain();
+  const reverb = audio.createConvolver();
+  reverb.buffer = impulse(2.2);
+  const wet = audio.createGain();
+  wet.gain.value = 0.22;
+  bus.connect(comp);
+  bus.connect(reverb).connect(wet).connect(comp);
+  comp.connect(audio.destination);
+  recordDest = audio.createMediaStreamDestination();
+  comp.connect(recordDest);
+
+  noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+  const nd = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+}
+
+function impulse(seconds) {
+  const len = Math.floor(audio.sampleRate * seconds);
+  const buf = audio.createBuffer(2, len, audio.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  }
+  return buf;
+}
+
+// Karplus-Strong plucked string, rendered once per note and cached.
+function pluckBuffer(midi) {
+  if (buffers.has(midi)) return buffers.get(midi);
+  const sr = audio.sampleRate;
+  const freq = 440 * Math.pow(2, (midi - 69) / 12);
+  const period = Math.round(sr / freq);
+  const length = Math.floor(sr * 4);
+  const buf = audio.createBuffer(1, length, sr);
+  const out = buf.getChannelData(0);
+  const ring = new Float32Array(period);
+  let last = 0;
+  for (let i = 0; i < period; i++) {
+    last = last * 0.5 + (Math.random() * 2 - 1) * 0.5;   // slightly low-passed noise = warmer attack
+    ring[i] = last;
+  }
+  const t60 = 3.5 - (midi - 40) * 0.04;                   // low strings ring longer
+  const decay = Math.pow(10, -3 / (t60 * freq));          // per-period loss for that ring time
+  let idx = 0;
+  for (let n = 0; n < length; n++) {
+    const next = (idx + 1) % period;
+    const v = ring[idx];
+    out[n] = v;
+    ring[idx] = decay * 0.5 * (v + ring[next]);
+    idx = next;
+  }
+  buffers.set(midi, buf);
+  return buf;
+}
+
+function panner(pan) {
+  const p = audio.createStereoPanner();
+  p.pan.value = pan;
+  p.connect(bus);
+  return p;
+}
+
+function playNote(midi, velocity, pan = 0) {
+  if (audio.state !== "running") audio.resume();
+  const src = audio.createBufferSource();
+  src.buffer = pluckBuffer(midi);
+  const gain = audio.createGain();
+  gain.gain.value = 0.25 + 0.75 * velocity;
+  src.connect(gain).connect(panner(pan));
+  src.start();
+}
+
+function envelope(g, t, peak, decay) {
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + decay);
+}
+
+function tone(type, f0, f1, decay, peak, t, out) {
+  const o = audio.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + decay * 0.5);
+  const g = audio.createGain();
+  envelope(g, t, peak, decay);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + decay + 0.05);
+}
+
+function noise(filterType, freq, decay, peak, t, out) {
+  const s = audio.createBufferSource();
+  s.buffer = noiseBuffer;
+  const f = audio.createBiquadFilter();
+  f.type = filterType;
+  f.frequency.value = freq;
+  const g = audio.createGain();
+  envelope(g, t, peak, decay);
+  s.connect(f).connect(g).connect(out);
+  s.start(t);
+  s.stop(t + decay + 0.05);
+}
+
+const DRUMS = {
+  kick:  (t, o, v) => tone("sine", 160, 45, 0.45, 1.2 * v, t, o),
+  snare: (t, o, v) => { noise("highpass", 1200, 0.22, 0.8 * v, t, o); tone("triangle", 220, 160, 0.12, 0.5 * v, t, o); },
+  hihat: (t, o, v) => noise("highpass", 7000, 0.06, 0.5 * v, t, o),
+  tom:   (t, o, v) => tone("sine", 240, 120, 0.35, 0.9 * v, t, o),
+  crash: (t, o, v) => noise("highpass", 4500, 1.3, 0.45 * v, t, o),
+};
+
+function playDrum(kind, velocity, pan) {
+  if (audio.state !== "running") audio.resume();
+  DRUMS[kind](audio.currentTime, panner(pan), 0.4 + 0.6 * velocity);
+}
+
+// ---------- recording ----------
+
+function toggleRecord() {
+  if (recorder) recorder.stop();
+  else startRecording();
+}
+
+function startRecording() {
+  const videoTrack = canvas.captureStream(30).getVideoTracks()[0];
+  const stream = new MediaStream([videoTrack, ...recordDest.stream.getAudioTracks()]);
+  const mimeType = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
+  const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 });
+  const chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    videoTrack.stop();
+    const blob = new Blob(chunks, { type: rec.mimeType });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `air-strings-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${rec.mimeType.includes("mp4") ? "mp4" : "webm"}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    recorder = null;
+    recBtn.classList.remove("recording");
+    recBtn.textContent = "R Record";
+    log("> saved video");
+  };
+  rec.start(1000);
+  recorder = rec;
+  recStart = performance.now();
+  recBtn.classList.add("recording");
+  log("> recording");
+}
+
+// ---------- interaction ----------
+
+function noteName(midi) {
+  return NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+
+function noteFor(i) {
+  if (mode === "harp") return HARP[i];
+  return (currentChord ? CHORDS[currentChord] : OPEN)[i];
+}
+
+function log(text, cls) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  if (cls) div.className = cls;
+  logEl.prepend(div);
+  while (logEl.children.length > 10) logEl.lastChild.remove();
+}
+
+function countExtendedFingers(lms) {
+  const wrist = lms[0];
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  let count = 0;
+  for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) {
+    if (d(lms[tip], wrist) > d(lms[pip], wrist) * 1.15) count++;
+  }
+  // Thumb is extended when its tip is far from the index-finger base.
+  if (d(lms[4], lms[5]) > d(lms[0], lms[5]) * 0.55) count++;
+  return count;
+}
+
+function tipMotion(key, lm, now) {
+  const p = toScreen(lm);
+  const prev = prevTips.get(key);
+  prevTips.set(key, { ...p, t: now });
+  if (!prev || now - prev.t > MAX_FRAME_GAP_MS || now <= prev.t) return null;
+  const speed = Math.hypot(p.x - prev.x, p.y - prev.y) / ((now - prev.t) / 1000);
+  return speed < MIN_SPEED ? null : { prev, p, speed };
+}
+
+function velocityOf(speed) {
+  return Math.min(1, (speed - MIN_SPEED) / 3000 + 0.2);
+}
+
+function checkStrings(handIdx, lms, now) {
+  for (const tip of STRUM_TIPS) {
+    const m = tipMotion(handIdx + ":" + tip, lms[tip], now);
+    if (!m) continue;
+    const { prev, p, speed } = m;
+    for (const s of strings) {
+      if ((prev.y - s.y) * (p.y - s.y) > 0) continue;
+      const cx = prev.x + (p.x - prev.x) * ((s.y - prev.y) / (p.y - prev.y || 1e-6));
+      if (cx < s.x0 || cx > s.x1 || now - s.lastHit < COOLDOWN_MS) continue;
+      s.lastHit = now;
+      pluckString(s, cx, speed);
+    }
+  }
+}
+
+function pluckString(s, x, speed) {
+  const midi = noteFor(s.i);
+  const velocity = velocityOf(speed);
+  s.amp = 6 + velocity * 14;
+  burst(x, s.y, s.color, 14);
+  if (midi == null) {
+    log(`> flick ${Math.round(speed)} px/s   -> mute s${s.i + 1}`);
+    return;
+  }
+  playNote(midi, velocity, (s.i / (strings.length - 1)) * 1.2 - 0.6);
+  log(`> flick ${Math.round(speed)} px/s   -> play ${noteName(midi)}`, "play");
+}
+
+function checkPads(handIdx, lms, now) {
+  for (const tip of STRUM_TIPS) {
+    const m = tipMotion(handIdx + ":" + tip, lms[tip], now);
+    if (!m) continue;
+    const { prev, p, speed } = m;
+    for (const pad of pads) {
+      const inside = Math.hypot(p.x - pad.x, p.y - pad.y) < pad.r;
+      const wasInside = Math.hypot(prev.x - pad.x, prev.y - pad.y) < pad.r;
+      if (!inside || wasInside || now - pad.lastHit < COOLDOWN_MS) continue;
+      pad.lastHit = now;
+      const velocity = velocityOf(speed);
+      pad.flash = 0.4 + velocity * 0.6;
+      burst(p.x, p.y, pad.color, 20);
+      playDrum(pad.kind, velocity, (pad.x / W) * 1.2 - 0.6);
+      log(`> hit ${Math.round(speed)} px/s     -> ${pad.kind}`, "play");
+    }
+  }
+}
+
+// ---------- drawing ----------
+
+function burst(x, y, color, count) {
+  for (let k = 0; k < count; k++) {
+    sparks.push({ x, y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, life: 1, color });
+  }
+}
+
+function drawVideo() {
+  ctx.save();
+  ctx.translate(W, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, view.dx, view.dy, view.dw, view.dh);
+  ctx.restore();
+  ctx.fillStyle = "rgba(5, 6, 10, 0.45)";
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawChordZone() {
+  ctx.fillStyle = "rgba(77,171,247,0.07)";
+  ctx.fillRect(0, 0, W * CHORD_ZONE, H);
+  ctx.strokeStyle = "rgba(77,171,247,0.35)";
+  ctx.setLineDash([6, 8]);
+  ctx.beginPath();
+  ctx.moveTo(W * CHORD_ZONE, 0);
+  ctx.lineTo(W * CHORD_ZONE, H);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#9aa4b2";
+  ctx.font = "13px ui-monospace, monospace";
+  ctx.fillText("chord", 16, 70);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 44px ui-monospace, monospace";
+  ctx.fillText(currentChord || "open", 16, 114);
+}
+
+function drawStrings() {
+  for (const s of strings) {
+    const midi = noteFor(s.i);
+    const muted = midi == null;
+    s.amp *= 0.92;
+    s.phase += 0.9;
+    ctx.save();
+    ctx.strokeStyle = muted ? "rgba(140,140,150,0.35)" : s.color;
+    ctx.shadowColor = s.color;
+    ctx.shadowBlur = muted ? 0 : 8 + s.amp * 2;
+    ctx.lineWidth = mode === "guitar" ? 1.5 + (5 - s.i) * 0.5 : 2;
+    ctx.beginPath();
+    const len = s.x1 - s.x0;
+    for (let k = 0; k <= 60; k++) {
+      const x = s.x0 + (len * k) / 60;
+      const y = s.y + Math.sin(s.phase + k * 0.5) * s.amp * Math.sin(Math.PI * (k / 60));
+      k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = muted ? "rgba(140,140,150,0.6)" : "#e6e9ef";
+    ctx.font = "12px ui-monospace, monospace";
+    ctx.fillText(muted ? "x" : noteName(midi), s.x1 - 34, s.y - 8);
+  }
+}
+
+function drawPads() {
+  for (const pad of pads) {
+    pad.flash *= 0.88;
+    ctx.save();
+    ctx.shadowColor = pad.color;
+    ctx.shadowBlur = 10 + pad.flash * 40;
+    ctx.strokeStyle = pad.color;
+    ctx.lineWidth = 3;
+    ctx.fillStyle = `rgba(255,255,255,${0.05 + pad.flash * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(pad.x, pad.y, pad.r * (1 + pad.flash * 0.08), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#e6e9ef";
+    ctx.font = "bold 14px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(pad.kind.toUpperCase(), pad.x, pad.y + 5);
+    ctx.textAlign = "left";
+  }
+}
+
+function drawSparks() {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= 0.03;
+    if (p.life <= 0) { sparks.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 2.5, 2.5);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawHand(lms, isChordHand) {
+  const pts = lms.map(toScreen);
+  ctx.strokeStyle = isChordHand ? "#4dabf7" : "#ff4d4d";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const [a, b] of HAND_CONNECTIONS) {
+    ctx.moveTo(pts[a].x, pts[a].y);
+    ctx.lineTo(pts[b].x, pts[b].y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#a3e635";
+  for (const p of pts) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawWatermark(now) {
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.font = "bold 14px ui-monospace, monospace";
+  ctx.fillText("AIR STRINGS · " + mode.toUpperCase(), 16, H - 18);
+  if (recorder) {
+    const secs = Math.floor((now - recStart) / 1000);
+    const label = `REC ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+    recBtn.textContent = "R Stop " + label.slice(4);
+    if (Math.floor(now / 500) % 2) {
+      ctx.fillStyle = "#ff3b3b";
+      ctx.beginPath();
+      ctx.arc(W - 120, 76, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+const isChordHand = lms => mode === "guitar" && toScreen(lms[0]).x < W * CHORD_ZONE;
+
+// ---------- main loop ----------
+
+let lastVideoTime = -1, frames = 0, fpsT = performance.now(), lastResult = null;
+
+function loop() {
+  const now = performance.now();
+
+  if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    lastResult = landmarker.detectForVideo(video, now);
+    frames++;
+    let chordHand = null;
+    lastResult.landmarks.forEach((lms, h) => {
+      if (isChordHand(lms)) chordHand = lms;
+      else if (mode === "drums") checkPads(h, lms, now);
+      else checkStrings(h, lms, now);
+    });
+    if (mode === "guitar") {
+      const nextChord = chordHand ? CHORD_BY_FINGERS[countExtendedFingers(chordHand)] : null;
+      if (nextChord !== currentChord) {
+        currentChord = nextChord;
+        log(`> chord ${currentChord || "open"}`);
+      }
+    }
+    handsEl.textContent = "hands " + lastResult.landmarks.length;
+  }
+
+  drawVideo();
+  if (mode === "guitar") drawChordZone();
+  drawStrings();
+  drawPads();
+  drawSparks();
+  if (lastResult) for (const lms of lastResult.landmarks) drawHand(lms, isChordHand(lms));
+  drawWatermark(now);
+
+  if (now - fpsT > 1000) {
+    fpsEl.textContent = `${frames} fps`;
+    audioStateEl.textContent = "audio " + audio.state;
+    frames = 0; fpsT = now;
+  }
+  requestAnimationFrame(loop);
+}
+
+async function start() {
+  startBtn.disabled = true;
+  try {
+    setupAudio();
+    await audio.resume();
+
+    statusEl.textContent = "Requesting camera...";
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    resize();
+
+    statusEl.textContent = "Loading hand tracking model...";
+    const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+    landmarker = await HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
+      runningMode: "VIDEO",
+      numHands: 2,
+    });
+
+    for (const m of new Set([...OPEN, ...Object.values(CHORDS).flat(), ...HARP])) if (m != null) pluckBuffer(m);
+    document.getElementById("start").remove();
+    setMode("guitar");
+    playNote(52, 0.6);
+    requestAnimationFrame(loop);
+  } catch (err) {
+    statusEl.textContent = "Error: " + err.message;
+    startBtn.disabled = false;
+    console.error(err);
+  }
+}
+
+window.addEventListener("resize", resize);
+startBtn.addEventListener("click", start);
+recBtn.addEventListener("click", () => audio && toggleRecord());
+document.querySelectorAll("#bar [data-mode]").forEach(b => b.addEventListener("click", () => audio && setMode(b.dataset.mode)));
+window.addEventListener("keydown", e => {
+  if (!landmarker) return;
+  if (e.key === "1") setMode("guitar");
+  else if (e.key === "2") setMode("harp");
+  else if (e.key === "3") setMode("drums");
+  else if (e.key.toLowerCase() === "r") toggleRecord();
+});
+resize();
+</script>
+</body>
+</html>
