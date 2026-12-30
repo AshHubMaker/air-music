@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Canvas sparks now follow the system reduced motion setting, including changes during play.
+
 ## [1.0.0] - 2026-12-30
 
 First public release.
