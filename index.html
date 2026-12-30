@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Air Strings</title>
+<meta name="description" content="Play guitar, harp and drums in the air with your webcam. Hand tracking runs in your browser.">
+<meta name="theme-color" content="#07080b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://jmrashed.github.io/air-music/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Air Strings">
+<meta property="og:description" content="Play guitar, harp and drums in the air with your webcam. Hand tracking runs in your browser.">
+<meta property="og:url" content="https://jmrashed.github.io/air-music/">
+<meta property="og:image" content="https://jmrashed.github.io/air-music/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: #07080b; color: #d8dee9; font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; }
@@ -578,14 +590,30 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
+const CAMERA_ERRORS = {
+  NotReadableError: "Your camera is busy. Close other apps or tabs using it (Zoom, Meet, another Air Strings tab), then try again.",
+  NotAllowedError: "Camera permission was blocked. Allow the camera from the icon in the address bar, then try again.",
+  NotFoundError: "No camera was found. Connect a webcam and try again.",
+};
+
+// Some drivers refuse specific resolutions, so fall back to whatever the camera offers.
+async function openCamera() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }, audio: false });
+  } catch (err) {
+    if (err.name !== "NotReadableError" && err.name !== "OverconstrainedError") throw err;
+    return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  }
+}
+
 async function start() {
   startBtn.disabled = true;
   try {
-    setupAudio();
+    if (!audio) setupAudio();
     await audio.resume();
 
     statusEl.textContent = "Requesting camera...";
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" }, audio: false });
+    const stream = await openCamera();
     video.srcObject = stream;
     await video.play();
     resize();
@@ -604,7 +632,7 @@ async function start() {
     playNote(52, 0.6);
     requestAnimationFrame(loop);
   } catch (err) {
-    statusEl.textContent = "Error: " + err.message;
+    statusEl.textContent = CAMERA_ERRORS[err.name] || "Error: " + err.message;
     startBtn.disabled = false;
     console.error(err);
   }
